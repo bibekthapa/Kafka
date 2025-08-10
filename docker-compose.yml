@@ -1,0 +1,31 @@
+services:
+  zookeeper:                          # 1️⃣ Service name
+    image: confluentinc/cp-zookeeper:7.3.0   # The Docker image to run
+    environment:                       # Variables passed to container
+      ZOOKEEPER_CLIENT_PORT: 2181       # Zookeeper listens here
+
+  kafka:                                # 2️⃣ Kafka service
+    image: confluentinc/cp-kafka:7.3.0
+    depends_on:
+      - zookeeper                       # Wait for Zookeeper before starting
+    ports:
+      - "29092:29092"                   # Map container port 29092 → host port 29092
+    environment:
+      KAFKA_BROKER_ID: 1                # Unique ID for this broker
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181   # How Kafka finds Zookeeper
+      # Listener setup: one for other containers, one for host
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,PLAINTEXT_HOST://0.0.0.0:29092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,PLAINTEXT_HOST://localhost:29092
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1 # Single-broker dev setup
+
+  schema-registry:                      # 3️⃣ Schema Registry service
+    image: confluentinc/cp-schema-registry:7.3.0
+    depends_on:
+      - kafka                           # Wait for Kafka before starting
+    ports:
+      - "8081:8081"                     # Map SR port 8081 → host port 8081
+    environment:
+      SCHEMA_REGISTRY_HOST_NAME: schema-registry
+      SCHEMA_REGISTRY_LISTENERS: http://0.0.0.0:8081
+      SCHEMA_REGISTRY_KAFKASTORE_BOOTSTRAP_SERVERS: PLAINTEXT://kafka:9092
